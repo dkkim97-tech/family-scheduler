@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>우리 가족 일정</title>
+  <meta name="description" content="가족 일정 및 기념일 관리 앱 - 양력/음력 달력 지원, 기념일 자동 반복, 알림 기능">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#070913" id="theme-color-meta">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar/dist/korean-lunar-calendar.min.js"></script>
+  <style>
+    :root {
+      --bg-color:#070913;
+      --bg-gradient:radial-gradient(circle at 20% 10%,rgba(212,175,125,.08) 0%,transparent 40%),radial-gradient(circle at 80% 90%,rgba(45,212,191,.04) 0%,transparent 40%);
+      --card-bg:rgba(255,255,255,.04);--card-bg-hover:rgba(255,255,255,.07);
+      --card-border:rgba(255,255,255,.08);
+      --accent:#d4af7d;--accent-glow:rgba(212,175,125,.25);
+      --text-main:#f0e6d6;--text-muted:#a09d95;--text-bright:#fff;
+      --glass-bg:rgba(255,255,255,.06);--glass-border:rgba(255,255,255,.1);
+      --glass-shadow:0 4px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08);
+      --glass-shadow-hover:0 8px 40px rgba(212,175,125,.2),inset 0 1px 0 rgba(255,255,255,.15);
+      --danger:#ef4444;--success:#10b981;
+      --sunday:#f87171;--saturday:#60a5fa;
+      --holiday:#f87171;
+      --input-bg:rgba(0,0,0,.3);--overlay-bg:rgba(0,0,0,.6);--nav-bg:rgba(7,9,19,.85);
+    }
+    [data-theme="light"]{
+      --bg-color:#f5f3ef;
+      --bg-gradient:radial-gradient(circle at 20% 10%,rgba(124,88,50,.04) 0%,transparent 40%),radial-gradient(circle at 80% 90%,rgba(45,212,191,.03) 0%,transparent 40%);
+      --card-bg:rgba(255,255,255,.75);--card-bg-hover:rgba(255,255,255,.9);
+      --card-border:rgba(0,0,0,.06);
+      --accent:#8b6914;--accent-glow:rgba(139,105,20,.2);
+      --text-main:#2d2a26;--text-muted:#8a8580;--text-bright:#111;
+      --glass-bg:rgba(255,255,255,.7);--glass-border:rgba(0,0,0,.08);
+      --glass-shadow:0 4px 20px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.8);
+      --glass-shadow-hover:0 8px 30px rgba(139,105,20,.12),inset 0 1px 0 rgba(255,255,255,1);
+      --danger:#dc2626;--success:#059669;--sunday:#dc2626;--saturday:#2563eb;--holiday:#dc2626;
+      --input-bg:rgba(255,255,255,.6);--overlay-bg:rgba(0,0,0,.3);--nav-bg:rgba(245,243,239,.88);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{font-family:'Noto Sans KR','Inter',-apple-system,sans-serif;background-color:var(--bg-color);background-image:var(--bg-gradient);background-attachment:fixed;color:var(--text-main);min-height:100vh;min-height:100dvh;overflow-x:hidden;transition:background-color .5s,color .5s;line-height:1.5}
+    h1,h2,h3,h4,h5,h6{color:var(--text-bright);font-weight:700}
+    ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--card-border);border-radius:10px}
+
+    .app-container{display:flex;flex-direction:column;height:100vh;height:100dvh}
+    .main-content{flex:1;overflow-y:auto;padding:16px;padding-bottom:100px;max-width:900px;margin:0 auto;width:100%}
+
+    .glass-card{background:var(--card-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--card-border);border-radius:20px;box-shadow:var(--glass-shadow);padding:20px;transition:all .3s}
+    .glass-card:hover{background:var(--card-bg-hover)}
+
+    .glass-btn{background:var(--glass-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1.5px solid var(--glass-border);border-radius:14px;box-shadow:var(--glass-shadow);color:var(--text-main);padding:11px 20px;font-size:.93rem;font-weight:500;font-family:inherit;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);display:inline-flex;align-items:center;justify-content:center;gap:7px;position:relative;overflow:hidden}
+    .glass-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);transition:left .5s}
+    .glass-btn:hover::before{left:100%}
+    .glass-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.02);box-shadow:var(--glass-shadow-hover);border-color:var(--accent);color:var(--accent)}
+    .glass-btn:active:not(:disabled){transform:translateY(1px) scale(.98)}
+    .glass-btn.primary{background:linear-gradient(135deg,var(--accent),#c49a5c);color:#fff;border:none;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+    [data-theme="light"] .glass-btn.primary{color:#fff}
+    .glass-btn.primary:hover:not(:disabled){box-shadow:0 6px 25px var(--accent-glow);opacity:.92;color:#fff}
+    .glass-btn.danger{border-color:var(--danger);color:var(--danger)}
+    .glass-btn:disabled{opacity:.4;cursor:not-allowed}
+    .glass-btn.icon-btn{padding:8px;border-radius:12px;min-width:38px;min-height:38px}
+    .glass-btn.round{border-radius:50%;width:44px;height:44px;padding:0}
+    .glass-btn.fab{position:fixed;bottom:100px;right:20px;width:58px;height:58px;border-radius:50%;font-size:1.6rem;z-index:50;box-shadow:0 6px 30px var(--accent-glow)}
+
+    .glass-input{width:100%;background:var(--input-bg);border:1.5px solid var(--card-border);border-radius:12px;padding:13px 16px;color:var(--text-main);font-size:.95rem;font-family:inherit;transition:all .3s;-webkit-appearance:none;appearance:none}
+    .glass-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+    .glass-input::placeholder{color:var(--text-muted)}
+    select.glass-input{cursor:pointer}
+    textarea.glass-input{resize:vertical;min-height:80px}
+
+    .header{padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;background:var(--nav-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--card-border)}
+    .header-title{font-size:1.15rem;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text-bright)}
+    .header-right{display:flex;gap:8px;align-items:center}
+    .desktop-nav{display:none;gap:8px}
+    @media(min-width:768px){.desktop-nav{display:flex}.mobile-theme-toggle{display:none}.bottom-nav{display:none!important}.main-content{padding-bottom:20px}.glass-btn.fab{bottom:30px;right:30px}}
+
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;background:var(--nav-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid var(--card-border);z-index:100}
+    .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text-muted);cursor:pointer;transition:all .3s;font-size:.7rem;padding:6px 14px;border-radius:14px;font-weight:500}
+    .nav-item.active{color:var(--accent);background:var(--accent-glow)}
+    .nav-icon{font-size:1.4rem}
+
+    /* ===== MODAL (FIXED - scrollable overlay, aligned to top on mobile) ===== */
+    .modal-overlay{position:fixed;inset:0;background:var(--overlay-bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:999;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom));opacity:0;visibility:hidden;transition:all .35s}
+    .modal-overlay.open{opacity:1;visibility:visible}
+    .modal-body{width:100%;max-width:480px;max-height:calc(100dvh - 24px);margin:0;overflow-y:auto;overscroll-behavior:contain;transform:translateY(24px) scale(.95);transition:all .35s cubic-bezier(.34,1.56,.64,1);flex-shrink:0}
+    .modal-overlay.open .modal-body{transform:translateY(0) scale(1)}
+    .modal-header{position:sticky;top:-20px;z-index:2;padding:20px 0 12px;background:var(--card-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+    .modal-body input,.modal-body textarea,.modal-body select{scroll-margin-block:88px}
+    @media(min-width:600px){.modal-overlay{align-items:center;padding:40px 16px}.modal-body{max-height:calc(100dvh - 80px)}.modal-header{top:-20px}}
+
+    .lock-screen{position:fixed;inset:0;background:var(--bg-color);background-image:var(--bg-gradient);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+    .lock-icon{font-size:3.5rem;margin-bottom:16px}
+    .pin-dots{display:flex;gap:18px;margin:32px 0 40px}
+    .pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--text-muted);transition:all .25s cubic-bezier(.34,1.56,.64,1)}
+    .pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px var(--accent-glow);transform:scale(1.2)}
+    .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:280px;width:100%}
+    .key-btn{width:68px;height:68px;border-radius:50%;font-size:1.4rem;font-weight:600;font-family:inherit;margin:0 auto;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-bright);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .key-btn:active{background:var(--accent);color:#fff;transform:scale(.9);box-shadow:0 0 20px var(--accent-glow)}
+
+    .cal-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .cal-month{font-size:1.2rem;font-weight:700;color:var(--text-bright)}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+    .cal-hdr{text-align:center;font-weight:600;padding:8px 0;font-size:.78rem;color:var(--text-muted)}
+    .cal-hdr.sun{color:var(--sunday)}.cal-hdr.sat{color:var(--saturday)}
+
+    .cal-cell{aspect-ratio:.72;border-radius:10px;padding:4px;border:1.5px solid transparent;transition:all .2s;cursor:pointer;display:flex;flex-direction:column;background:var(--card-bg);position:relative;overflow:hidden}
+    .cal-cell:hover{border-color:var(--accent);background:var(--card-bg-hover)}
+    .cal-cell.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),0 0 12px var(--accent-glow)}
+    .cal-cell.other{opacity:.25;pointer-events:none}
+    .cal-cell.holiday .cal-solar{color:var(--holiday)!important}
+    .cal-solar{font-size:.9rem;font-weight:700;line-height:1}
+    .cal-lunar{font-size:.55rem;color:var(--text-muted);margin-top:1px;line-height:1}
+    .cal-holiday-name{font-size:.48rem;color:var(--holiday);line-height:1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-cell.sun .cal-solar{color:var(--sunday)}.cal-cell.sat .cal-solar{color:var(--saturday)}
+    .cal-dots{display:flex;flex-wrap:wrap;gap:1px;margin-top:auto}
+    .cal-dot{font-size:9px;line-height:1}
+    .cal-preview{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--card-bg);backdrop-filter:blur(24px);border:1px solid var(--card-border);padding:8px 12px;border-radius:10px;width:max-content;max-width:180px;z-index:10;opacity:0;visibility:hidden;transition:all .2s;pointer-events:none;box-shadow:var(--glass-shadow);font-size:.72rem;line-height:1.6}
+    .cal-cell:hover .cal-preview{opacity:1;visibility:visible}
+    @media(min-width:768px){.cal-cell{aspect-ratio:1;padding:6px}.cal-solar{font-size:1.1rem}.cal-lunar{font-size:.7rem}.cal-holiday-name{font-size:.6rem}.cal-dot{font-size:12px}}
+
+    .ev-card{display:flex;gap:14px;padding:14px;border-radius:16px;background:var(--card-bg);border:1px solid var(--card-border);transition:all .3s;margin-bottom:10px;align-items:center}
+    .ev-card:hover{border-color:var(--accent);transform:translateX(4px);background:var(--card-bg-hover)}
+    .ev-icon{font-size:1.8rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:var(--glass-bg);border-radius:50%;flex-shrink:0}
+    .ev-info{flex:1;min-width:0}
+    .ev-info h4{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ev-meta{font-size:.78rem;color:var(--text-muted);margin-top:3px}
+    .ev-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+    .ev-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:10px;font-size:.68rem;font-weight:600}
+    .ev-badge.dday{background:linear-gradient(135deg,var(--accent),#c49a5c);color:#fff}
+    .ev-badge.repeat{background:rgba(16,185,129,.15);color:var(--success);border:1px solid rgba(16,185,129,.3)}
+    .ev-badge.loc{background:var(--glass-bg);color:var(--text-muted);border:1px solid var(--card-border)}
+    .ev-badge.music{background:rgba(139,92,246,.15);color:#a78bfa;border:1px solid rgba(139,92,246,.3)}
+    .ev-actions{display:flex;gap:6px;flex-shrink:0}
+
+    .mem-card{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;margin-bottom:10px;transition:all .3s}
+    .mem-card:hover{border-color:var(--accent);background:var(--card-bg-hover)}
+    .mem-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;border:2.5px solid;flex-shrink:0;transition:transform .3s}
+    .mem-card:hover .mem-avatar{transform:scale(1.1) rotate(5deg)}
+    .mem-info{flex:1;min-width:0}
+    .mem-name{font-weight:600;font-size:.95rem}
+    .mem-phone{font-size:.82rem;color:var(--text-muted);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:3px;transition:color .2s}
+    .mem-phone:hover{color:var(--accent)}
+    .mem-actions{display:flex;gap:6px}
+
+    .form-group{margin-bottom:16px}
+    .form-label{display:block;margin-bottom:7px;font-size:.82rem;font-weight:600;color:var(--text-muted)}
+    .emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+    .emoji-opt{aspect-ratio:1;border-radius:12px;background:var(--glass-bg);border:1.5px solid var(--glass-border);font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .25s}
+    .emoji-opt:hover{transform:scale(1.15)}
+    .emoji-opt.sel{border-color:var(--accent);background:var(--accent-glow);box-shadow:0 0 12px var(--accent-glow);transform:scale(1.1)}
+    .emoji-opt.add-cat{font-size:.9rem;color:var(--text-muted);border-style:dashed}
+    .chip-group{display:flex;flex-wrap:wrap;gap:7px}
+    .chip{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:20px;background:var(--glass-bg);border:1.5px solid var(--glass-border);cursor:pointer;font-size:.82rem;font-weight:500;transition:all .25s;color:var(--text-main);font-family:inherit}
+    .chip:hover{border-color:var(--accent)}
+    .chip.sel{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+    .color-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:all .2s;border:3px solid transparent;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+    .color-dot:hover{transform:scale(1.2)}
+    .color-dot.sel{border-color:var(--text-bright);transform:scale(1.15);box-shadow:0 0 12px var(--accent-glow)}
+
+    .toast-wrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:11000;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:90%;max-width:400px}
+    .toast-item{background:var(--card-bg);backdrop-filter:blur(24px);border:1px solid var(--accent);padding:12px 18px;border-radius:14px;color:var(--text-bright);box-shadow:0 6px 25px rgba(0,0,0,.3);animation:toastIn .4s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:10px;font-size:.88rem}
+
+    .search-bar{position:relative;margin-bottom:16px}
+    .search-bar input{padding-left:40px}
+    .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1rem;color:var(--text-muted);pointer-events:none}
+    .filter-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;-ms-overflow-style:none;scrollbar-width:none}
+    .filter-row::-webkit-scrollbar{display:none}
+
+    .settings-item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--card-border)}
+    .settings-item:last-child{border-bottom:none}
+    .settings-label h4{font-size:.92rem;margin-bottom:2px}
+    .settings-label p{font-size:.78rem;color:var(--text-muted)}
+
+    .empty-state{text-align:center;padding:48px 20px;color:var(--text-muted)}
+    .empty-state .icon{font-size:3.5rem;margin-bottom:16px}
+    .empty-state p{margin-bottom:20px}
+
+    .section-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .section-hdr h2{font-size:1.15rem;display:flex;align-items:center;gap:8px}
+
+    /* Music gift link */
+    .music-link{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(236,72,153,.15));border:1px solid rgba(139,92,246,.3);color:#a78bfa;font-size:.82rem;text-decoration:none;transition:all .3s;font-weight:500}
+    .music-link:hover{background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(236,72,153,.25));transform:translateY(-1px)}
+
+    @keyframes toastIn{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes scaleIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    .anim-fade{animation:fadeIn .4s ease forwards}
+    .anim-scale{animation:scaleIn .3s ease forwards}
+    .shake{animation:shake .4s ease}
+
+    .flex-between{display:flex;justify-content:space-between;align-items:center}
+    .flex-center{display:flex;justify-content:center;align-items:center}
+    .text-center{text-align:center}
+    .gap-sm{gap:6px}.gap-md{gap:12px}
+    .mt-1{margin-top:8px}.mt-2{margin-top:16px}.mt-3{margin-top:24px}
+    .mb-1{margin-bottom:8px}.mb-2{margin-bottom:16px}.mb-3{margin-bottom:24px}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useMemo, useRef } = React;
+
+    // ===== CONSTANTS =====
+    const LS = {
+      EV:'fam-sched-events', MEM:'fam-sched-members', THEME:'fam-sched-theme',
+      TITLE:'fam-sched-title', PWD:'fam-sched-pwd', PWD_ON:'fam-sched-pwd-on',
+      CUSTOM_CAT:'fam-sched-custom-cat',
+    };
+    const DEFAULT_CATS = [
+      {emoji:'🎂',name:'생일'},{emoji:'💍',name:'기념일'},{emoji:'🏥',name:'병원'},
+      {emoji:'🏫',name:'학교'},{emoji:'🎉',name:'행사'},{emoji:'✈️',name:'여행'},
+      {emoji:'🍽️',name:'외식'},{emoji:'🎵',name:'공연'},{emoji:'🎁',name:'선물'},
+      {emoji:'🏡',name:'가족모임'},{emoji:'📝',name:'기타'},{emoji:'💼',name:'업무'},
+      {emoji:'🎓',name:'졸업'},{emoji:'⚽',name:'운동'},{emoji:'🎄',name:'명절'},
+      {emoji:'🐣',name:'돌잔치'},{emoji:'🙏',name:'제사'},{emoji:'💒',name:'결혼'},
+      {emoji:'📖',name:'시험'},{emoji:'🏛️',name:'법원/관공서'},{emoji:'💊',name:'약/건강'},
+      {emoji:'🐾',name:'반려동물'},{emoji:'🎶',name:'음악선물'},
+    ];
+    const QUICK_EVENT_TYPES = [
+      {emoji:'🎂',name:'생일',repeatType:'yearly-solar',title:'생일 축하'},
+      {emoji:'🙏',name:'제사',repeatType:'yearly-lunar',title:'제사'},
+      {emoji:'📖',name:'시험',repeatType:'none',title:'시험'},
+      {emoji:'📝',name:'기타',repeatType:'none',title:'기타 일정'},
+    ];
+    const MEM_EMOJIS = ['👨','👩','👦','👧','👶','🧒','👴','👵','🐶','🐱','👨‍💼','👩‍💼','🧑','👱','🧔','👸'];
+    const MEM_COLORS = ['#f87171','#fb923c','#fbbf24','#34d399','#2dd4bf','#38bdf8','#818cf8','#c084fc','#f472b6','#a78bfa'];
+    const REMINDER_OPTS = [
+      {key:'same-day',label:'당일',days:0},{key:'1-day',label:'1일 전',days:1},
+      {key:'3-day',label:'3일 전',days:3},{key:'7-day',label:'7일 전',days:7},
+      {key:'30-day',label:'30일 전',days:30},
+    ];
+    const DAY_NAMES = ['일','월','화','수','목','금','토'];
+
+    // ===== KOREAN HOLIDAYS =====
+    // Solar fixed holidays
+    const SOLAR_HOLIDAYS = [
+      {m:1,d:1,name:'신정'},{m:3,d:1,name:'삼일절'},
+      {m:5,d:5,name:'어린이날'},{m:6,d:6,name:'현충일'},
+      {m:8,d:15,name:'광복절'},{m:10,d:3,name:'개천절'},
+      {m:10,d:9,name:'한글날'},{m:12,d:25,name:'크리스마스'},
+    ];
+    // Lunar-based holidays (month, day pairs relative to lunar calendar)
+    const LUNAR_HOLIDAYS_DEF = [
+      {lm:1,ld:1,name:'설날',span:[-1,0,1]},    // 설날 전날, 당일, 다음날
+      {lm:4,ld:8,name:'부처님 오신 날',span:[0]},
+      {lm:8,ld:15,name:'추석',span:[-1,0,1]},     // 추석 전날, 당일, 다음날
+    ];
+
+    // ===== LUNAR CALENDAR =====
+    const LC = typeof KoreanLunarCalendar !== 'undefined' ? new KoreanLunarCalendar() : null;
+    function getLunar(y,m,d){
+      if(!LC) return {month:0,day:0,leapMonth:false,year:y};
+      try{ if(!LC.setSolarDate(y,m,d)) return {month:0,day:0,leapMonth:false,year:y}; const l=LC.getLunarCalendar(); return {month:l.month,day:l.day,leapMonth:!!l.intercalation,year:l.year}; }
+      catch{ return {month:0,day:0,leapMonth:false,year:y}; }
+    }
+    function getSolarFromLunar(y,m,d,leap){
+      if(!LC) return null;
+      try{ if(!LC.setLunarDate(y,m,d,leap||false)) return null; const s=LC.getSolarCalendar(); return {year:s.year,month:s.month,day:s.day}; }
+      catch{ return null; }
+    }
+    function lunarLabel(y,m,d){ const l=getLunar(y,m,d); return l.month ? `음${l.month}.${l.day}` : ''; }
+
+    // Calculate all holidays for a given year
+    function getHolidaysForYear(year) {
+      const holidays = {};
+      const addH = (y,m,d,name) => {
+        const key = `${y}-${pad(m)}-${pad(d)}`;
+        if (!holidays[key]) holidays[key] = [];
+        if (!holidays[key].includes(name)) holidays[key].push(name);
+      };
+
+      // Solar holidays
+      SOLAR_HOLIDAYS.forEach(h => addH(year, h.m, h.d, h.name));
+
+      // Lunar holidays
+      LUNAR_HOLIDAYS_DEF.forEach(def => {
+        def.span.forEach(offset => {
+          try {
+            let targetLunarDay = def.ld + offset;
+            let targetLunarMonth = def.lm;
+            // Handle underflow (e.g., 설날 전날 = 12/29 or 12/30)
+            if (targetLunarDay <= 0) {
+              targetLunarMonth = def.lm - 1;
+              if (targetLunarMonth <= 0) targetLunarMonth = 12;
+              // Approximate: use day 29 for previous month last day
+              const prevMonthYear = def.lm === 1 ? year - 1 : year;
+              // Try day 30 first, then 29
+              let sol;
+              try {
+                sol = getSolarFromLunar(prevMonthYear, targetLunarMonth, 30, false);
+                if (!sol || sol.year < 1900) throw 'bad';
+                addH(sol.year, sol.month, sol.day, def.name);
+              } catch {
+                try {
+                  sol = getSolarFromLunar(prevMonthYear, targetLunarMonth, 29, false);
+                  addH(sol.year, sol.month, sol.day, def.name);
+                } catch {}
+              }
+              return;
+            }
+            const lunarYear = def.lm === 1 && offset < 0 ? year - 1 : year;
+            const sol = getSolarFromLunar(year, targetLunarMonth, targetLunarDay, false);
+            if(sol) addH(sol.year, sol.month, sol.day, def.name);
+          } catch {}
+        });
+      });
+
+      // 대체공휴일: 법정공휴일 중 적용 대상만 계산한다. (신정·현충일은 제외)
+      const findNextWorkingDay = start => {
+        const d = new Date(start);
+        while (d.getDay() === 0 || d.getDay() === 6 || holidays[dateStr(d.getFullYear(),d.getMonth()+1,d.getDate())]) d.setDate(d.getDate()+1);
+        return d;
+      };
+      const addSubstitute = start => {
+        const d = findNextWorkingDay(start);
+        addH(d.getFullYear(),d.getMonth()+1,d.getDate(),'대체공휴일');
+      };
+
+      SOLAR_HOLIDAYS.forEach(h => {
+        const dt = new Date(year,h.m-1,h.d);
+        const key = dateStr(year,h.m,h.d);
+        const weekend = dt.getDay() === 0 || dt.getDay() === 6;
+        const applies = h.name === '어린이날'
+          || (year >= 2021 && ['삼일절','광복절','개천절','한글날'].includes(h.name))
+          || (year >= 2023 && ['부처님 오신 날','크리스마스'].includes(h.name));
+        // 어린이날은 다른 공휴일과 겹쳐도 대체공휴일을 적용한다.
+        if (applies && (weekend || (h.name === '어린이날' && (holidays[key]||[]).length > 1))) {
+          const next = new Date(dt); next.setDate(next.getDate()+1); addSubstitute(next);
+        }
+      });
+
+      // Check lunar holiday spans (설날, 추석) for substitute
+      LUNAR_HOLIDAYS_DEF.forEach(def => {
+        if (def.span.length < 3) return; // Only 설날, 추석 have 3-day spans
+        try {
+          const spanDates = def.span.map(offset => {
+            let td = def.ld + offset;
+            let tm = def.lm;
+            if (td <= 0) {
+              tm = def.lm === 1 ? 12 : def.lm - 1;
+              const ly = def.lm === 1 ? year - 1 : year;
+              try { const s = getSolarFromLunar(ly, tm, 30, false); if(!s) throw 'invalid'; return new Date(s.year, s.month-1, s.day); }
+              catch { const s = getSolarFromLunar(ly, tm, 29, false); if(!s) throw 'invalid'; return new Date(s.year, s.month-1, s.day); }
+            }
+            const s = getSolarFromLunar(year, tm, td, false);
+            if(!s) throw 'invalid';
+            return new Date(s.year, s.month-1, s.day);
+          });
+
+          const hasSunday = spanDates.some(d => d.getDay() === 0);
+          if (hasSunday) {
+            // Find the next weekday after the last day of the span
+            const lastDay = new Date(Math.max(...spanDates));
+            let sub = new Date(lastDay);
+            sub.setDate(sub.getDate() + 1);
+            while (sub.getDay() === 0 || sub.getDay() === 6 || holidays[dateStr(sub.getFullYear(), sub.getMonth()+1, sub.getDate())]) {
+              sub.setDate(sub.getDate() + 1);
+            }
+            addH(sub.getFullYear(), sub.getMonth()+1, sub.getDate(), '대체공휴일');
+          }
+        } catch {}
+      });
+
+      // 부처님 오신 날은 음력 공휴일이므로 위 고정일 반복문 밖에서 처리한다. (2023년부터)
+      if (year >= 2023) try {
+        const sol = getSolarFromLunar(year,4,8,false); if(!sol) throw 'invalid';
+        const dt = new Date(sol.year,sol.month-1,sol.day);
+        if (dt.getDay() === 0 || dt.getDay() === 6) { const next = new Date(dt); next.setDate(next.getDate()+1); addSubstitute(next); }
+      } catch {}
+
+      return holidays;
+    }
+
+    // ===== UTILITY =====
+    const genId = () => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substr(2,12);
+    const pad = n => String(n).padStart(2,'0');
+    const dateStr = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+    const todayStr = () => { const t=new Date(); return dateStr(t.getFullYear(),t.getMonth()+1,t.getDate()); };
+    const parseDate = s => { const [y,m,d]=s.split('-').map(Number); return {y,m,d}; };
+    const toDateObj = s => { const {y,m,d}=parseDate(s); return new Date(y,m-1,d); };
+    const formatDateKr = ds => { const {y,m,d}=parseDate(ds); return `${y}년 ${m}월 ${d}일`; };
+
+    function calcDDay(t){ const a=new Date();a.setHours(0,0,0,0);const b=toDateObj(t);b.setHours(0,0,0,0);const d=Math.round((b-a)/864e5);if(d===0)return'D-Day';return d>0?`D-${d}`:`D+${Math.abs(d)}`; }
+
+    function getNextOccurrence(ev){
+      const now=new Date();now.setHours(0,0,0,0);const yr=now.getFullYear();
+      if(ev.repeatType==='none') return ev.date;
+      if(ev.repeatType==='yearly-solar'){ const mm=ev.date.substring(5);let c=`${yr}-${mm}`;if(toDateObj(c)<now)c=`${yr+1}-${mm}`;return c; }
+      if(ev.repeatType==='yearly-lunar'&&ev.lunarDate){ let s=getSolarFromLunar(yr,ev.lunarDate.month,ev.lunarDate.day,ev.lunarDate.isLeap);if(!s)return ev.date;let c=dateStr(s.year,s.month,s.day);if(toDateObj(c)<now){s=getSolarFromLunar(yr+1,ev.lunarDate.month,ev.lunarDate.day,ev.lunarDate.isLeap);if(!s)return ev.date;c=dateStr(s.year,s.month,s.day);}return c; }
+      return ev.date;
+    }
+    function calcAnnivYear(ev){ if(ev.repeatType==='none')return null;const oy=parseInt(ev.date.substring(0,4));const ny=parseInt(getNextOccurrence(ev).substring(0,4));const d=ny-oy;return d>0?d:null; }
+
+    // ===== HOOKS =====
+    function useLS(key,init){
+      const[val,setVal]=useState(()=>{try{const s=localStorage.getItem(key);return s!==null?JSON.parse(s):init;}catch{return init;}});
+      const set=useCallback(v=>{setVal(p=>{const n=typeof v==='function'?v(p):v;try{localStorage.setItem(key,JSON.stringify(n));}catch{}return n;});},[key]);
+      return[val,set];
+    }
+
+    const Ctx = React.createContext();
+
+    // ===== COMPONENTS =====
+    function Toast({msg,onDone}){useEffect(()=>{const t=setTimeout(onDone,3500);return()=>clearTimeout(t);},[onDone]);return<div className="toast-item">🔔 {msg}</div>;}
+
+    function Modal({open,onClose,title,children}){
+      if(!open)return null;
+      return(
+        <div className={`modal-overlay ${open?'open':''}`} onClick={e=>e.target.classList.contains('modal-overlay')&&onClose()}>
+          <div className="modal-body glass-card" onFocus={e=>setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),120)}>
+            <div className="modal-header flex-between"><h3 style={{fontSize:'1.05rem'}}>{title}</h3><button className="glass-btn icon-btn" onClick={onClose}>✕</button></div>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    function LockScreen({pin,onUnlock}){
+      const[input,setInput]=useState('');const[err,setErr]=useState(false);
+      const press=n=>{if(input.length>=4)return;const nx=input+n;setInput(nx);if(nx.length===4){if(btoa(nx)===pin)setTimeout(onUnlock,200);else{setErr(true);setTimeout(()=>{setInput('');setErr(false);},500);}}};
+      return(
+        <div className="lock-screen anim-fade">
+          <div className="lock-icon">🔐</div>
+          <h2 style={{marginBottom:'4px'}}>앱 잠금</h2>
+          <p style={{color:'var(--text-muted)',fontSize:'.88rem'}}>4자리 비밀번호를 입력하세요</p>
+          <div className={`pin-dots ${err?'shake':''}`}>{[0,1,2,3].map(i=><div key={i} className={`pin-dot ${input.length>i?'filled':''}`}/>)}</div>
+          <div className="keypad">
+            {[1,2,3,4,5,6,7,8,9].map(n=><button key={n} className="key-btn" onClick={()=>press(n)}>{n}</button>)}
+            <div/><button className="key-btn" onClick={()=>press(0)}>0</button><button className="key-btn" onClick={()=>setInput(input.slice(0,-1))}>⌫</button>
+          </div>
+        </div>
+      );
+    }
+
+    function SetupPin({onSave}){
+      const[input,setInput]=useState('');const[confirm,setConfirm]=useState('');const[step,setStep]=useState(1);const[err,setErr]=useState(false);
+      const press=n=>{if(step===1){if(input.length>=4)return;const nx=input+n;setInput(nx);if(nx.length===4)setTimeout(()=>setStep(2),250);}else{if(confirm.length>=4)return;const nx=confirm+n;setConfirm(nx);if(nx.length===4){if(nx===input)onSave(btoa(nx));else{setErr(true);setTimeout(()=>{setConfirm('');setInput('');setStep(1);setErr(false);},600);}}}};
+      const cur=step===1?input:confirm;
+      return(
+        <div className="lock-screen anim-fade">
+          <div className="lock-icon">🛡️</div>
+          <h2 style={{marginBottom:'4px'}}>비밀번호 설정</h2>
+          <p style={{color:'var(--text-muted)',fontSize:'.88rem'}}>{step===1?'새 4자리 비밀번호를 입력하세요':'비밀번호를 다시 입력하세요'}</p>
+          <div className={`pin-dots ${err?'shake':''}`}>{[0,1,2,3].map(i=><div key={i} className={`pin-dot ${cur.length>i?'filled':''}`}/>)}</div>
+          <div className="keypad">
+            {[1,2,3,4,5,6,7,8,9].map(n=><button key={n} className="key-btn" onClick={()=>press(n)}>{n}</button>)}
+            <div/><button className="key-btn" onClick={()=>press(0)}>0</button><button className="key-btn" onClick={()=>step===1?setInput(input.slice(0,-1)):setConfirm(confirm.slice(0,-1))}>⌫</button>
+          </div>
+          <button className="glass-btn mt-3" onClick={()=>onSave(null)} style={{fontSize:'.85rem'}}>🔓 비밀번호 없이 시작</button>
+        </div>
+      );
+    }
+
+    // ===== CALENDAR VIEW =====
+    function CalendarView(){
+      const{events,openEventForm,allCategories}=React.useContext(Ctx);
+      const[cur,setCur]=useState(()=>{const t=new Date();return{y:t.getFullYear(),m:t.getMonth()};});
+
+      const prev=()=>setCur(c=>c.m===0?{y:c.y-1,m:11}:{y:c.y,m:c.m-1});
+      const next=()=>setCur(c=>c.m===11?{y:c.y+1,m:0}:{y:c.y,m:c.m+1});
+      const goToday=()=>{const t=new Date();setCur({y:t.getFullYear(),m:t.getMonth()});};
+
+      const holidays = useMemo(() => getHolidaysForYear(cur.y), [cur.y]);
+      const daysInMonth=new Date(cur.y,cur.m+1,0).getDate();
+      const firstDay=new Date(cur.y,cur.m,1).getDay();
+      const prevDays=new Date(cur.y,cur.m,0).getDate();
+      const today=new Date();
+
+      const getEventsForDate=(ds)=>events.filter(e=>{
+        if(e.date===ds)return true;
+        if(e.repeatType==='yearly-solar'&&e.date.substring(5)===ds.substring(5))return true;
+        if(e.repeatType==='yearly-lunar'&&e.lunarDate){const{y}=parseDate(ds);const sol=getSolarFromLunar(y,e.lunarDate.month,e.lunarDate.day,e.lunarDate.isLeap);return !!sol&&dateStr(sol.year,sol.month,sol.day)===ds;}
+        return false;
+      });
+
+      const cells=[];
+      for(let i=firstDay-1;i>=0;i--)cells.push({day:prevDays-i,other:true,dow:firstDay-1-i});
+      for(let d=1;d<=daysInMonth;d++){
+        const dow=(firstDay+d-1)%7;
+        const ds=dateStr(cur.y,cur.m+1,d);
+        const isToday=today.getFullYear()===cur.y&&today.getMonth()===cur.m&&today.getDate()===d;
+        const lunar=lunarLabel(cur.y,cur.m+1,d);
+        const dayEvents=getEventsForDate(ds);
+        const holidayNames=holidays[ds]||[];
+        const isHoliday=holidayNames.length>0;
+        cells.push({day:d,other:false,dow,ds,isToday,lunar,events:dayEvents,holidayNames,isHoliday});
+      }
+      const rem=cells.length%7;
+      if(rem!==0)for(let i=1;i<=7-rem;i++)cells.push({day:i,other:true,dow:(cells.length)%7});
+
+      return(
+        <div className="anim-fade">
+          <div className="glass-card mb-2">
+            <div className="cal-nav">
+              <button className="glass-btn icon-btn" onClick={prev}>◀</button>
+              <div className="text-center">
+                <div className="cal-month">{cur.y}년 {cur.m+1}월</div>
+                <button className="glass-btn" onClick={goToday} style={{marginTop:'6px',padding:'4px 12px',fontSize:'.72rem'}}>📍 오늘</button>
+              </div>
+              <button className="glass-btn icon-btn" onClick={next}>▶</button>
+            </div>
+            <div className="cal-grid">
+              {DAY_NAMES.map((d,i)=><div key={d} className={`cal-hdr ${i===0?'sun':''} ${i===6?'sat':''}`}>{d}</div>)}
+              {cells.map((c,idx)=>(
+                <div key={idx} className={`cal-cell ${c.other?'other':''} ${c.isToday?'today':''} ${c.dow===0?'sun':''} ${c.dow===6?'sat':''} ${c.isHoliday?'holiday':''}`}
+                     onClick={()=>!c.other&&openEventForm(c.ds)}>
+                  <div className="cal-solar">{c.day}</div>
+                  {!c.other&&c.lunar&&<div className="cal-lunar">{c.lunar}</div>}
+                  {!c.other&&c.isHoliday&&<div className="cal-holiday-name">{c.holidayNames[0]}</div>}
+                  {!c.other&&c.events&&c.events.length>0&&(
+                    <div className="cal-dots">
+                      {c.events.slice(0,3).map((e,i)=><span key={i} className="cal-dot">{e.category}</span>)}
+                      {c.events.length>3&&<span className="cal-dot" style={{fontSize:'7px'}}>+{c.events.length-3}</span>}
+                    </div>
+                  )}
+                  {!c.other&&(c.events?.length>0||c.isHoliday)&&(
+                    <div className="cal-preview">
+                      {c.holidayNames?.map((h,i)=><div key={'h'+i} style={{color:'var(--holiday)'}}>🏴 {h}</div>)}
+                      {c.events?.map((e,i)=><div key={i}>{e.category} {e.title}</div>)}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {(()=>{
+            const todayEvents=getEventsForDate(todayStr());
+            const todayHoliday=holidays[todayStr()]||[];
+            if(!todayEvents.length&&!todayHoliday.length)return null;
+            return(
+              <div className="glass-card mt-2 anim-fade">
+                <h4 style={{marginBottom:'10px'}}>📌 오늘의 일정</h4>
+                {todayHoliday.map((h,i)=><div key={i} className="ev-card" style={{borderColor:'var(--holiday)'}}><div className="ev-icon">🏴</div><div className="ev-info"><h4 style={{color:'var(--holiday)'}}>{h}</h4><div className="ev-meta">공휴일</div></div></div>)}
+                {todayEvents.map(e=>(
+                  <div key={e.id} className="ev-card" onClick={()=>openEventForm(e)}>
+                    <div className="ev-icon">{e.category}</div>
+                    <div className="ev-info">
+                      <h4>{e.title}</h4>
+                      {e.location&&<div className="ev-meta">📍 {e.location}</div>}
+                      {e.time&&<div className="ev-meta">🕐 {e.time}</div>}
+                      {e.musicUrl&&<a href={e.musicUrl} target="_blank" rel="noopener" className="music-link" style={{marginTop:'6px'}} onClick={ev=>ev.stopPropagation()}>🎶 음악 선물 듣기</a>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+      );
+    }
+
+    // ===== LIST VIEW =====
+    function ListView(){
+      const{events,members,openEventForm,deleteEvent,allCategories}=React.useContext(Ctx);
+      const[search,setSearch]=useState('');
+      const[filterCat,setFilterCat]=useState('all');
+      const[filterMem,setFilterMem]=useState('all');
+
+      const enriched=useMemo(()=>events.map(e=>{const nd=getNextOccurrence(e);return{...e,nextDate:nd,dday:calcDDay(nd),annivYear:calcAnnivYear(e)};}).sort((a,b)=>toDateObj(a.nextDate)-toDateObj(b.nextDate)),[events]);
+
+      const filtered=useMemo(()=>enriched.filter(e=>{
+        if(search&&!e.title.toLowerCase().includes(search.toLowerCase()))return false;
+        if(filterCat!=='all'&&e.category!==filterCat)return false;
+        if(filterMem!=='all'&&!(e.members||[]).includes(filterMem))return false;
+        return true;
+      }),[enriched,search,filterCat,filterMem]);
+
+      const now=new Date();now.setHours(0,0,0,0);
+      const upcoming=filtered.filter(e=>{const d=toDateObj(e.nextDate);d.setHours(0,0,0,0);return d>=now;});
+      const past=filtered.filter(e=>{const d=toDateObj(e.nextDate);d.setHours(0,0,0,0);return d<now&&e.repeatType==='none';});
+
+      const getMName=id=>{const m=members.find(x=>x.id===id);return m?`${m.emoji} ${m.name}`:''};
+
+      return(
+        <div className="anim-fade">
+          <div className="section-hdr"><h2>📋 일정 리스트</h2><button className="glass-btn primary" onClick={()=>openEventForm(null)}>➕ 추가</button></div>
+
+          <div className="search-bar"><span className="search-icon">🔍</span><input className="glass-input" placeholder="일정 검색..." value={search} onChange={e=>setSearch(e.target.value)} style={{paddingLeft:'40px'}}/></div>
+
+          <div className="filter-row">
+            <button className={`chip ${filterCat==='all'?'sel':''}`} onClick={()=>setFilterCat('all')}>전체</button>
+            {allCategories.slice(0,10).map(c=><button key={c.emoji} className={`chip ${filterCat===c.emoji?'sel':''}`} onClick={()=>setFilterCat(c.emoji)}>{c.emoji} {c.name}</button>)}
+          </div>
+
+          {members.length>0&&(
+            <div className="filter-row">
+              <button className={`chip ${filterMem==='all'?'sel':''}`} onClick={()=>setFilterMem('all')}>👥 전체</button>
+              {members.map(m=><button key={m.id} className={`chip ${filterMem===m.id?'sel':''}`} onClick={()=>setFilterMem(m.id)}>{m.emoji} {m.name}</button>)}
+            </div>
+          )}
+
+          {filtered.length===0?(
+            <div className="empty-state glass-card">
+              <div className="icon">📭</div>
+              <p>{search||filterCat!=='all'||filterMem!=='all'?'검색 결과가 없습니다':'등록된 일정이 없습니다'}</p>
+              <button className="glass-btn primary" onClick={()=>openEventForm(null)}>첫 일정 추가하기 ✨</button>
+            </div>
+          ):(
+            <>
+              {upcoming.length>0&&(
+                <div className="mb-2">
+                  <h4 style={{marginBottom:'10px',fontSize:'.9rem',color:'var(--text-muted)'}}>📅 다가오는 일정 ({upcoming.length})</h4>
+                  {upcoming.map(e=>(
+                    <div key={e.id} className="ev-card">
+                      <div className="ev-icon">{e.category}</div>
+                      <div className="ev-info">
+                        <div className="ev-badges">
+                          <span className="ev-badge dday">{e.dday}</span>
+                          {e.repeatType!=='none'&&<span className="ev-badge repeat">🔁 {e.annivYear?`${e.annivYear}주년`:'매년'}</span>}
+                          {e.location&&<span className="ev-badge loc">📍 {e.location}</span>}
+                          {e.musicUrl&&<span className="ev-badge music">🎶 음악선물</span>}
+                        </div>
+                        <h4>{e.title}</h4>
+                        <div className="ev-meta">{formatDateKr(e.nextDate)}{e.repeatType==='yearly-lunar'?' (음력 기준)':''}{e.time?` · 🕐 ${e.time}`:''}</div>
+                        {(e.members||[]).length>0&&<div className="ev-meta">{e.members.map(id=>getMName(id)).join(', ')}</div>}
+                        {e.supplies&&<div className="ev-meta">🧳 {e.supplies}</div>}
+                        {e.musicUrl&&<a href={e.musicUrl} target="_blank" rel="noopener" className="music-link" style={{marginTop:'6px'}} onClick={ev=>ev.stopPropagation()}>🎶 음악 선물 듣기</a>}
+                      </div>
+                      <div className="ev-actions">
+                        <button className="glass-btn icon-btn" onClick={()=>openEventForm(e)}>✏️</button>
+                        <button className="glass-btn icon-btn danger" onClick={()=>{if(confirm('삭제하시겠습니까?'))deleteEvent(e.id);}}>🗑️</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {past.length>0&&(
+                <div>
+                  <h4 style={{marginBottom:'10px',fontSize:'.9rem',color:'var(--text-muted)'}}>📁 지난 일정 ({past.length})</h4>
+                  {past.map(e=>(
+                    <div key={e.id} className="ev-card" style={{opacity:.6}}>
+                      <div className="ev-icon">{e.category}</div>
+                      <div className="ev-info"><h4>{e.title}</h4><div className="ev-meta">{formatDateKr(e.nextDate)}</div></div>
+                      <div className="ev-actions">
+                        <button className="glass-btn icon-btn" onClick={()=>openEventForm(e)}>✏️</button>
+                        <button className="glass-btn icon-btn danger" onClick={()=>{if(confirm('삭제하시겠습니까?'))deleteEvent(e.id);}}>🗑️</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    // ===== MEMBER VIEW =====
+    function MemberView(){
+      const{members,setMembers,events}=React.useContext(Ctx);
+      const[modalOpen,setModalOpen]=useState(false);
+      const[editing,setEditing]=useState(null);
+      const[form,setForm]=useState({name:'',phone:'',emoji:'👨',color:MEM_COLORS[0]});
+
+      const openAdd=()=>{setEditing(null);setForm({name:'',phone:'',emoji:'👨',color:MEM_COLORS[0]});setModalOpen(true);};
+      const openEdit=m=>{setEditing(m);setForm({...m});setModalOpen(true);};
+      const save=()=>{if(!form.name.trim())return;if(editing){setMembers(p=>p.map(m=>m.id===editing.id?{...m,...form}:m));}else{setMembers(p=>[...p,{...form,id:genId()}]);}setModalOpen(false);};
+      const del=id=>{if(confirm('구성원을 삭제하시겠습니까?'))setMembers(p=>p.filter(m=>m.id!==id));};
+      const getEvCount=mid=>events.filter(e=>(e.members||[]).includes(mid)).length;
+
+      return(
+        <div className="anim-fade">
+          <div className="section-hdr"><h2>👥 구성원 관리</h2><button className="glass-btn primary" onClick={openAdd}>➕ 추가</button></div>
+
+          {members.length===0?(
+            <div className="empty-state glass-card"><div className="icon">👨‍👩‍👧‍👦</div><p>가족 구성원을 추가해 보세요!</p><button className="glass-btn primary" onClick={openAdd}>첫 구성원 추가 ✨</button></div>
+          ):(
+            members.map(m=>(
+              <div key={m.id} className="mem-card">
+                <div className="mem-avatar" style={{borderColor:m.color,background:`${m.color}15`}}>{m.emoji}</div>
+                <div className="mem-info">
+                  <div className="mem-name" style={{color:m.color}}>{m.name}</div>
+                  {m.phone?<a href={`tel:${m.phone}`} className="mem-phone">📞 {m.phone}</a>:<span className="mem-phone" style={{cursor:'default'}}>전화번호 미등록</span>}
+                  <div style={{fontSize:'.72rem',color:'var(--text-muted)',marginTop:'2px'}}>📅 일정 {getEvCount(m.id)}개</div>
+                </div>
+                <div className="mem-actions">
+                  <button className="glass-btn icon-btn" onClick={()=>openEdit(m)}>✏️</button>
+                  <button className="glass-btn icon-btn danger" onClick={()=>del(m.id)}>🗑️</button>
+                </div>
+              </div>
+            ))
+          )}
+
+          <Modal open={modalOpen} onClose={()=>setModalOpen(false)} title={editing?'✏️ 구성원 수정':'➕ 구성원 추가'}>
+            <div className="form-group">
+              <label className="form-label">이름 *</label>
+              <input className="glass-input" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="이름 입력"/>
+            </div>
+            <div className="form-group">
+              <label className="form-label">📞 연락처</label>
+              <input className="glass-input" type="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="010-0000-0000"/>
+            </div>
+            <div className="form-group">
+              <label className="form-label">이모지 선택</label>
+              <div className="emoji-grid">
+                {MEM_EMOJIS.map(em=><div key={em} className={`emoji-opt ${form.emoji===em?'sel':''}`} onClick={()=>setForm({...form,emoji:em})}>{em}</div>)}
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">색상 선택</label>
+              <div className="chip-group">
+                {MEM_COLORS.map(c=><div key={c} className={`color-dot ${form.color===c?'sel':''}`} style={{background:c}} onClick={()=>setForm({...form,color:c})}/>)}
+              </div>
+            </div>
+            <div className="flex-between mt-2 gap-sm">
+              <button type="button" className="glass-btn" style={{flex:1}} onClick={()=>setModalOpen(false)}>취소</button>
+              <button type="button" className="glass-btn primary" style={{flex:1}} onClick={save}>💾 저장</button>
+            </div>
+          </Modal>
+        </div>
+      );
+    }
+
+    // ===== EVENT FORM =====
+    function EventForm(){
+      const{eventFormOpen,closeEventForm,eventFormData,events,setEvents,members,addToast,allCategories,customCats,setCustomCats}=React.useContext(Ctx);
+      const[form,setForm]=useState({title:'',date:todayStr(),time:'',category:'🎂',members:[],location:'',supplies:'',repeatType:'none',reminders:['same-day'],musicUrl:'',musicTitle:'',musicMessage:''});
+      const[showAddCat,setShowAddCat]=useState(false);
+      const[newCatEmoji,setNewCatEmoji]=useState('');
+      const[newCatName,setNewCatName]=useState('');
+
+      useEffect(()=>{
+        if(!eventFormOpen)return;
+        if(typeof eventFormData==='string'){
+          setForm({title:'',date:eventFormData,time:'',category:'🎂',members:[],location:'',supplies:'',repeatType:'none',reminders:['same-day'],musicUrl:'',musicTitle:'',musicMessage:''});
+        }else if(eventFormData&&eventFormData.id){
+          setForm({...eventFormData,members:eventFormData.members||[],reminders:eventFormData.reminders||['same-day'],musicUrl:eventFormData.musicUrl||'',musicTitle:eventFormData.musicTitle||'',musicMessage:eventFormData.musicMessage||''});
+        }else{
+          setForm({title:'',date:todayStr(),time:'',category:'🎂',members:[],location:'',supplies:'',repeatType:'none',reminders:['same-day'],musicUrl:'',musicTitle:'',musicMessage:''});
+        }
+      },[eventFormOpen,eventFormData]);
+
+      const toggleMem=id=>setForm(f=>({...f,members:f.members.includes(id)?f.members.filter(x=>x!==id):[...f.members,id]}));
+      const toggleReminder=key=>setForm(f=>({...f,reminders:f.reminders.includes(key)?f.reminders.filter(x=>x!==key):[...f.reminders,key]}));
+      const selectQuickType=t=>setForm(f=>({...f,category:t.emoji,repeatType:t.repeatType,title:f.title||t.title}));
+      const musicRecipients=members.filter(m=>form.members.includes(m.id)).map(m=>m.name);
+      const sunoPrompt=`Create a warm Korean ${form.category||'celebration'} song titled "${form.musicTitle||form.title||'우리 가족을 위한 선물'}" for ${musicRecipients.join(', ')||'our family'}. ${form.musicMessage||'Include a heartfelt celebration message.'} Upbeat, memorable melody, Korean lyrics, 2-3 minutes.`;
+      const copySunoPrompt=async()=>{try{await navigator.clipboard.writeText(sunoPrompt);addToast('🎶 Suno 프롬프트를 복사했습니다. Suno에서 붙여넣어 주세요.');}catch{addToast('⚠️ 프롬프트 복사에 실패했습니다');}};
+      const openSuno=()=>{copySunoPrompt();window.open('https://suno.com/create','_blank','noopener');};
+
+      const addCustomCat=()=>{
+        if(!newCatEmoji||!newCatName.trim())return;
+        const nc={emoji:newCatEmoji,name:newCatName.trim()};
+        setCustomCats(p=>[...p,nc]);
+        setForm(f=>({...f,category:newCatEmoji}));
+        setNewCatEmoji('');setNewCatName('');setShowAddCat(false);
+        addToast(`✅ "${nc.name}" 카테고리가 추가되었습니다`);
+      };
+
+      const save=()=>{
+        if(!form.title.trim()){addToast('제목을 입력해주세요');return;}
+        if(!form.date){addToast('날짜를 선택해주세요');return;}
+        let lunarDate=null;
+        if(form.repeatType==='yearly-lunar'||form.repeatType==='yearly-solar'){
+          const{y,m,d}=parseDate(form.date);const l=getLunar(y,m,d);
+          lunarDate={month:l.month,day:l.day,isLeap:l.leapMonth};
+        }
+        const evt={...form,id:form.id||genId(),lunarDate,createdAt:form.createdAt||new Date().toISOString()};
+        if(form.id){setEvents(p=>p.map(e=>e.id===evt.id?evt:e));addToast('✅ 일정이 수정되었습니다');}
+        else{setEvents(p=>[...p,evt]);addToast('✅ 새 일정이 추가되었습니다');}
+        closeEventForm();
+      };
+
+      const lunarInfo=useMemo(()=>{
+        if(!form.date)return '';
+        try{const{y,m,d}=parseDate(form.date);const l=getLunar(y,m,d);return l.month?`음력 ${l.year}년 ${l.month}월 ${l.day}일${l.leapMonth?' (윤달)':''}`:'';
+        }catch{return '';}
+      },[form.date]);
+
+      return(
+        <Modal open={eventFormOpen} onClose={closeEventForm} title={form.id?'✏️ 일정 수정':'📅 새 일정 추가'}>
+          <div className="form-group">
+            <label className="form-label">📌 제목 *</label>
+            <input className="glass-input" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="일정 제목을 입력하세요"/>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">⚡ 빠른 일정 선택</label>
+            <div className="chip-group">{QUICK_EVENT_TYPES.map(t=><button key={t.name} type="button" className={`chip ${form.category===t.emoji?'sel':''}`} onClick={()=>selectQuickType(t)}>{t.emoji} {t.name}</button>)}</div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">📅 날짜 (양력) *</label>
+            <input type="date" className="glass-input" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/>
+            {lunarInfo&&<div style={{fontSize:'.78rem',color:'var(--accent)',marginTop:'5px'}}>🌙 {lunarInfo}</div>}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">🕐 시간 (선택)</label>
+            <input type="time" className="glass-input" value={form.time} onChange={e=>setForm({...form,time:e.target.value})}/>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">🏷️ 카테고리 <span style={{fontSize:'.72rem',color:'var(--text-muted)'}}>(터치하여 선택, + 버튼으로 추가)</span></label>
+            <div className="emoji-grid">
+              {allCategories.map(c=><div key={c.emoji+c.name} className={`emoji-opt ${form.category===c.emoji?'sel':''}`} onClick={()=>setForm({...form,category:c.emoji})} title={c.name}>{c.emoji}</div>)}
+              <div className="emoji-opt add-cat" onClick={()=>setShowAddCat(!showAddCat)} title="카테고리 추가">➕</div>
+            </div>
+            {showAddCat&&(
+              <div className="glass-card mt-1" style={{padding:'12px'}}>
+                <div style={{fontSize:'.8rem',fontWeight:600,marginBottom:'8px',color:'var(--text-muted)'}}>✨ 새 카테고리 추가</div>
+                <div style={{display:'flex',gap:'8px',marginBottom:'8px'}}>
+                  <input className="glass-input" value={newCatEmoji} onChange={e=>setNewCatEmoji(e.target.value)} placeholder="이모지" style={{width:'70px',textAlign:'center'}} maxLength={2}/>
+                  <input className="glass-input" value={newCatName} onChange={e=>setNewCatName(e.target.value)} placeholder="카테고리 이름 (예: 시험, 제사)" style={{flex:1}}/>
+                </div>
+                <div style={{display:'flex',gap:'6px'}}>
+                  <button className="glass-btn" style={{flex:1,padding:'8px'}} onClick={()=>setShowAddCat(false)}>취소</button>
+                  <button className="glass-btn primary" style={{flex:1,padding:'8px'}} onClick={addCustomCat}>추가</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {members.length>0&&(
+            <div className="form-group">
+              <label className="form-label">👥 참여 구성원</label>
+              <div className="chip-group">
+                {members.map(m=><button key={m.id} type="button" className={`chip ${form.members.includes(m.id)?'sel':''}`} onClick={()=>toggleMem(m.id)}>{m.emoji} {m.name}</button>)}
+              </div>
+            </div>
+          )}
+
+          <div className="form-group">
+            <label className="form-label">🔁 반복 설정</label>
+            <select className="glass-input" value={form.repeatType} onChange={e=>setForm({...form,repeatType:e.target.value})}>
+              <option value="none">반복 안함</option>
+              <option value="yearly-solar">매년 반복 (양력 기준)</option>
+              <option value="yearly-lunar">매년 반복 (음력 기준)</option>
+            </select>
+            {form.repeatType!=='none'&&<div style={{fontSize:'.75rem',color:'var(--success)',marginTop:'5px'}}>✅ 매년 자동으로 일정이 반복됩니다{form.repeatType==='yearly-lunar'?' (음력 날짜 기준)':''}</div>}
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">📍 장소 (선택)</label>
+            <input className="glass-input" value={form.location||''} onChange={e=>setForm({...form,location:e.target.value})} placeholder="장소를 입력하세요"/>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">🧳 준비물 / 메모 (선택)</label>
+            <textarea className="glass-input" rows="3" value={form.supplies||''} onChange={e=>setForm({...form,supplies:e.target.value})} placeholder="준비물이나 메모를 입력하세요..."/>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">🎶 Suno 음악 선물 (선택)</label>
+            <input className="glass-input" value={form.musicTitle||''} onChange={e=>setForm({...form,musicTitle:e.target.value})} placeholder="곡 제목 (예: 사랑하는 엄마의 생일 노래)" style={{marginBottom:'8px'}}/>
+            <textarea className="glass-input" rows="2" value={form.musicMessage||''} onChange={e=>setForm({...form,musicMessage:e.target.value})} placeholder="노래에 담을 축하 메시지나 분위기를 적어 주세요"/>
+            <div className="chip-group mt-1">
+              <button type="button" className="glass-btn" onClick={copySunoPrompt}>📋 Suno 프롬프트 복사</button>
+              <button type="button" className="glass-btn primary" onClick={openSuno}>✨ Suno에서 만들기</button>
+            </div>
+            <div style={{fontSize:'.72rem',color:'var(--text-muted)',marginTop:'7px'}}>선택한 구성원과 메시지로 프롬프트를 만들고 Suno를 엽니다. 완성된 곡 링크를 아래에 저장하세요.</div>
+            <input className="glass-input mt-1" value={form.musicUrl||''} onChange={e=>setForm({...form,musicUrl:e.target.value})} placeholder="완성된 Suno 음악 링크를 붙여넣으세요"/>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">🔔 알림 설정</label>
+            <div className="chip-group">
+              {REMINDER_OPTS.map(r=><button key={r.key} type="button" className={`chip ${form.reminders.includes(r.key)?'sel':''}`} onClick={()=>toggleReminder(r.key)}>🔔 {r.label}</button>)}
+            </div>
+          </div>
+
+          <div className="flex-between mt-3 gap-sm">
+            <button type="button" className="glass-btn" style={{flex:1}} onClick={closeEventForm}>취소</button>
+            <button type="button" className="glass-btn primary" style={{flex:1}} onClick={save}>💾 저장</button>
+          </div>
+        </Modal>
+      );
+    }
+
+    // ===== SETTINGS VIEW =====
+    function SettingsView(){
+      const{title,setTitle,theme,toggleTheme,password,setPassword,pwdEnabled,setPwdEnabled,clearAll,addToast,events,members,customCats,setCustomCats}=React.useContext(Ctx);
+
+      const changeTitle=()=>{const t=prompt('새 앱 타이틀을 입력하세요:',title);if(t&&t.trim()){setTitle(t.trim());addToast('✅ 타이틀이 변경되었습니다');}};
+      const resetPwd=()=>{if(confirm('비밀번호를 삭제하시겠습니까?')){setPassword('');setPwdEnabled(false);addToast('🔓 비밀번호가 삭제되었습니다');}};
+      const changePwd=()=>{const p=prompt('새 4자리 비밀번호를 입력하세요:');if(p&&p.length===4&&/^\d{4}$/.test(p)){setPassword(btoa(p));setPwdEnabled(true);addToast('🔒 비밀번호가 변경되었습니다');}else if(p){addToast('⚠️ 4자리 숫자를 입력해주세요');}};
+      const exportData=()=>{const d={events,members,title,customCats,exportDate:new Date().toISOString()};const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=`family-schedule-backup-${todayStr()}.json`;a.click();URL.revokeObjectURL(u);addToast('📤 데이터가 내보내기 되었습니다');};
+      const importData=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(confirm(`일정 ${d.events?.length||0}개, 구성원 ${d.members?.length||0}개를 가져오시겠습니까?`)){localStorage.setItem(LS.EV,JSON.stringify(d.events||[]));localStorage.setItem(LS.MEM,JSON.stringify(d.members||[]));if(d.title)localStorage.setItem(LS.TITLE,JSON.stringify(d.title));if(d.customCats)localStorage.setItem(LS.CUSTOM_CAT,JSON.stringify(d.customCats));addToast('📥 데이터를 가져왔습니다. 새로고침합니다...');setTimeout(()=>window.location.reload(),1500);}}catch{addToast('⚠️ 파일을 읽을 수 없습니다');}};r.readAsText(f);};inp.click();};
+
+      const delCustomCat=idx=>{if(confirm('이 카테고리를 삭제하시겠습니까?'))setCustomCats(p=>p.filter((_,i)=>i!==idx));};
+
+      return(
+        <div className="anim-fade">
+          <div className="section-hdr"><h2>⚙️ 설정</h2></div>
+
+          <div className="glass-card mb-2">
+            <div className="settings-item"><div className="settings-label"><h4>🏷️ 앱 타이틀</h4><p>{title}</p></div><button className="glass-btn" onClick={changeTitle}>변경</button></div>
+            <div className="settings-item"><div className="settings-label"><h4>{theme==='dark'?'🌙':'☀️'} 테마 모드</h4><p>{theme==='dark'?'야간 모드':'주간 모드'}</p></div><button className="glass-btn" onClick={toggleTheme}>{theme==='dark'?'☀️ 주간':'🌙 야간'}</button></div>
+            <div className="settings-item"><div className="settings-label"><h4>🔒 잠금 설정</h4><p>{password?'비밀번호 사용 중':'사용 안함'}</p></div><div className="flex-center gap-sm"><button className="glass-btn" onClick={changePwd}>{password?'변경':'설정'}</button>{password&&<button className="glass-btn danger" onClick={resetPwd}>삭제</button>}</div></div>
+          </div>
+
+          {customCats.length>0&&(
+            <div className="glass-card mb-2">
+              <h4 style={{marginBottom:'12px'}}>🏷️ 사용자 카테고리</h4>
+              {customCats.map((c,i)=>(
+                <div key={i} className="settings-item">
+                  <div className="settings-label"><p>{c.emoji} {c.name}</p></div>
+                  <button className="glass-btn icon-btn danger" onClick={()=>delCustomCat(i)}>🗑️</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="glass-card mb-2">
+            <h4 style={{marginBottom:'12px'}}>💾 데이터 관리</h4>
+            <div className="settings-item"><div className="settings-label"><h4>📤 데이터 내보내기</h4><p>일정과 구성원을 JSON으로 백업</p></div><button className="glass-btn" onClick={exportData}>내보내기</button></div>
+            <div className="settings-item"><div className="settings-label"><h4>📥 데이터 가져오기</h4><p>백업 파일에서 복원</p></div><button className="glass-btn" onClick={importData}>가져오기</button></div>
+          </div>
+
+          <div className="glass-card mb-2">
+            <h4 style={{marginBottom:'12px'}}>📊 통계</h4>
+            <div className="settings-item"><div className="settings-label"><p>📅 전체 일정: <strong>{events.length}개</strong></p></div></div>
+            <div className="settings-item"><div className="settings-label"><p>👥 구성원: <strong>{members.length}명</strong></p></div></div>
+            <div className="settings-item"><div className="settings-label"><p>🔁 기념일(반복): <strong>{events.filter(e=>e.repeatType!=='none').length}개</strong></p></div></div>
+            <div className="settings-item"><div className="settings-label"><p>🎶 음악 선물: <strong>{events.filter(e=>e.musicUrl).length}개</strong></p></div></div>
+          </div>
+
+          <div className="glass-card" style={{borderColor:'var(--danger)'}}>
+            <h4 style={{color:'var(--danger)',marginBottom:'12px'}}>⚠️ 위험 구역</h4>
+            <button className="glass-btn danger" style={{width:'100%'}} onClick={clearAll}>🗑️ 모든 데이터 삭제</button>
+          </div>
+
+          <div className="text-center mt-3" style={{color:'var(--text-muted)',fontSize:'.75rem'}}><p>🗓️ 우리 가족 일정 v1.1</p><p>© 2026 Family Scheduler</p></div>
+        </div>
+      );
+    }
+
+    // ===== MAIN APP =====
+    function App(){
+      const[events,setEvents]=useLS(LS.EV,[]);
+      const[members,setMembers]=useLS(LS.MEM,[]);
+      const[theme,setTheme]=useLS(LS.THEME,'dark');
+      const[title,setTitle]=useLS(LS.TITLE,'우리 가족 일정');
+      const[password,setPassword]=useLS(LS.PWD,'');
+      const[pwdEnabled,setPwdEnabled]=useLS(LS.PWD_ON,false);
+      const[customCats,setCustomCats]=useLS(LS.CUSTOM_CAT,[]);
+
+      const allCategories=useMemo(()=>[...DEFAULT_CATS,...customCats],[customCats]);
+
+      const[isLocked,setIsLocked]=useState(false);
+      const[needSetup,setNeedSetup]=useState(false);
+      const[tab,setTab]=useState('calendar');
+      const[toasts,setToasts]=useState([]);
+      const[eventFormOpen,setEventFormOpen]=useState(false);
+      const[eventFormData,setEventFormData]=useState(null);
+
+      useEffect(()=>{const has=localStorage.getItem(LS.PWD)!==null;if(!has){setNeedSetup(true);}else if(password&&pwdEnabled){setIsLocked(true);}},[]);
+      useEffect(()=>{document.body.setAttribute('data-theme',theme);const m=document.getElementById('theme-color-meta');if(m)m.content=theme==='dark'?'#070913':'#f5f3ef';},[theme]);
+
+      const toggleTheme=useCallback(()=>setTheme(t=>t==='dark'?'light':'dark'),[setTheme]);
+      const addToast=useCallback(msg=>{const id=Date.now();setToasts(p=>[...p,{id,msg}]);},[]);
+
+      // Reminders
+      useEffect(()=>{
+        if(isLocked||needSetup)return;
+        const check=()=>{const now=new Date();now.setHours(0,0,0,0);const notified=JSON.parse(sessionStorage.getItem('fam-n')||'[]');const nn=[...notified];
+          events.forEach(ev=>{const nd=getNextOccurrence(ev);const td=toDateObj(nd);td.setHours(0,0,0,0);const diff=Math.round((td-now)/864e5);
+            (ev.reminders||[]).forEach(rk=>{const opt=REMINDER_OPTS.find(r=>r.key===rk);if(!opt)return;
+              if(diff===opt.days){const nk=`${ev.id}-${rk}-${todayStr()}`;if(!notified.includes(nk)){
+                const msg=opt.days===0?`📅 오늘: ${ev.category} ${ev.title}`:`⏰ ${opt.label}: ${ev.category} ${ev.title} (${formatDateKr(nd)})`;
+                addToast(msg);nn.push(nk);
+                if('Notification' in window&&Notification.permission==='granted')new Notification('🗓️ 가족 일정 알림',{body:msg,icon:'icon-192.png'});
+              }}
+            });
+          });
+          sessionStorage.setItem('fam-n',JSON.stringify(nn));
+        };
+        if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+        check();const iv=setInterval(check,60000);return()=>clearInterval(iv);
+      },[events,isLocked,needSetup,addToast]);
+
+      useEffect(()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});},[]);
+
+      const openEventForm=useCallback(d=>{setEventFormData(d);setEventFormOpen(true);},[]);
+      const closeEventForm=useCallback(()=>{setEventFormOpen(false);setEventFormData(null);},[]);
+      const deleteEvent=useCallback(id=>{setEvents(p=>p.filter(e=>e.id!==id));addToast('🗑️ 삭제되었습니다');},[setEvents,addToast]);
+      const clearAll=useCallback(()=>{if(prompt('모든 데이터를 삭제하려면 "삭제"를 입력하세요:')==='삭제'){Object.values(LS).forEach(k=>localStorage.removeItem(k));addToast('🗑️ 모든 데이터가 삭제되었습니다');setTimeout(()=>window.location.reload(),1500);}},[addToast]);
+
+      const ctx={events,setEvents,members,setMembers,theme,toggleTheme,title,setTitle,password,setPassword,pwdEnabled,setPwdEnabled,customCats,setCustomCats,allCategories,openEventForm,closeEventForm,eventFormOpen,eventFormData,deleteEvent,clearAll,addToast};
+
+      if(needSetup)return<SetupPin onSave={pwd=>{if(pwd){setPassword(pwd);setPwdEnabled(true);}setNeedSetup(false);setIsLocked(false);}}/>;
+      if(isLocked)return<LockScreen pin={password} onUnlock={()=>setIsLocked(false)}/>;
+
+      const navItems=[{key:'calendar',icon:'📅',label:'달력'},{key:'list',icon:'📋',label:'리스트'},{key:'members',icon:'👥',label:'구성원'},{key:'settings',icon:'⚙️',label:'설정'}];
+
+      return(
+        <Ctx.Provider value={ctx}>
+          <div className="app-container">
+            <header className="header">
+              <div className="header-title">🏠 <span>{title}</span></div>
+              <div className="desktop-nav">
+                {navItems.map(t=><button key={t.key} className={`glass-btn ${tab===t.key?'primary':''}`} onClick={()=>setTab(t.key)}>{t.icon} {t.label}</button>)}
+                <button className="glass-btn round" onClick={toggleTheme}>{theme==='dark'?'☀️':'🌙'}</button>
+              </div>
+              <div className="header-right mobile-theme-toggle">
+                <button className="glass-btn round" onClick={toggleTheme}>{theme==='dark'?'☀️':'🌙'}</button>
+              </div>
+            </header>
+
+            <main className="main-content">
+              {tab==='calendar'&&<CalendarView/>}
+              {tab==='list'&&<ListView/>}
+              {tab==='members'&&<MemberView/>}
+              {tab==='settings'&&<SettingsView/>}
+            </main>
+
+            <nav className="bottom-nav">
+              {navItems.map(t=><div key={t.key} className={`nav-item ${tab===t.key?'active':''}`} onClick={()=>setTab(t.key)}><span className="nav-icon">{t.icon}</span><span>{t.label}</span></div>)}
+            </nav>
+
+            {(tab==='calendar'||tab==='list')&&<button className="glass-btn primary fab" onClick={()=>openEventForm(null)}>➕</button>}
+
+            <EventForm/>
+
+            <div className="toast-wrap">{toasts.map(t=><Toast key={t.id} msg={t.msg} onDone={()=>setToasts(p=>p.filter(x=>x.id!==t.id))}/>)}</div>
+          </div>
+        </Ctx.Provider>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>

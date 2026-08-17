@@ -1,0 +1,22 @@
+{
+  "name": "우리 가족 일정",
+  "short_name": "가족일정",
+  "description": "가족 일정 및 기념일 관리 앱 - 양력/음력 달력 지원",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070913",
+  "theme_color": "#070913",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
